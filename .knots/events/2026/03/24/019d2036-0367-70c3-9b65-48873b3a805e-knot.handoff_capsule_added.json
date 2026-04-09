@@ -1,0 +1,15 @@
+{
+  "event_id": "019d2036-0367-70c3-9b65-48873b3a805e",
+  "occurred_at": "2026-03-24T14:18:23.975124Z",
+  "knot_id": "loom-9231",
+  "type": "knot.handoff_capsule_added",
+  "data": {
+    "agentname": "unknown",
+    "content": "Shipment review approved: main is at b76b7412778a with shipped doctor commits tagged (commit:aea48c352fe4, commit:926452e9f075, commit:4f8e5db60ee9, commit:b76b7412778a). CI run 23494166446 succeeded on this SHA, workspace is clean, and cargo test -p loom-cli doctor passed including bash_profile-only completion wiring regression coverage.",
+    "datetime": "2026-03-24T14:18:23.975124Z",
+    "entry_id": "019d2036-0367-70c3-9b65-48775f974782",
+    "model": "unknown",
+    "username": "unknown",
+    "version": "unknown"
+  }
+}
