@@ -210,6 +210,7 @@ Without a compiler, workflow logic tends to sprawl across prompt templates, runt
 - [How to prompt an agent to build a workflow](docs/how-to-prompt-an-agent-to-build-a-workflow.md)
 - [Release guide](docs/releasing.md)
 - [Language specification](schema.md)
+- [Shared vocabulary (TAXONOMY.md)](TAXONOMY.md)
 - [Contributing guide](CONTRIBUTING.md)
 
 ## Status

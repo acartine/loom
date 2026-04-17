@@ -1,4 +1,6 @@
 /target
 /.claude/*
 !/.claude/skills
+/.agents/*
+!/.agents/skills
 /.knots/

@@ -145,7 +145,7 @@ action_decl = {
 }
 
 action_body = {
-    action_type ~ prompt_ref? ~ constraint*
+    action_type ~ prompt_ref? ~ output_ref? ~ constraint*
 }
 
 action_type = { produce_type | gate_type }
@@ -158,6 +158,8 @@ executor  = { "agent" | "human" }
 
 prompt_ref = { "prompt" ~ ident }
 
+output_ref = { "output" ~ ident ~ string? }
+
 constraint = { "constraint" ~ constraint_kind }
 constraint_kind = { "read_only" | "no_git_write" | "metadata_only" }
 ```
@@ -165,8 +167,14 @@ constraint_kind = { "read_only" | "no_git_write" | "metadata_only" }
 An action state is where work happens.
 
 ```
+action implementation {
+    produce agent
+    output branch
+}
+
 action planning {
     produce agent
+    output note "kno show"
 }
 ```
 
@@ -180,6 +188,12 @@ action planning {
 - Prompt reference (optional `prompt <ident>`): defaults to the action
   identifier. `action planning { ... }` resolves to `prompts/planning.md`.
   Use an explicit override when the prompt name differs from the action name.
+- `output` (optional): declares the artifact type this action produces,
+  as a free-form identifier (e.g. `branch`, `commit`, `note`, `pr`). An
+  optional string access hint follows the type (e.g. `output note "kno show"`).
+  The compiler does not enforce a fixed set of artifact types — by
+  convention the knots_sdlc templates use `note`, `branch`, `commit`, and
+  `pr`. Profiles can override this per-action (see §2.6).
 - `constraint` declares behavioral boundaries for the action session.
 
 #### Terminal States
@@ -370,19 +384,15 @@ profile_body = {
 
 profile_field = {
     profile_phases
-  | profile_output
   | profile_override
   | profile_description
 }
 
 profile_phases  = { "phases" ~ ident_list }
-profile_output  = { "output" ~ output_kind }
 profile_override = {
     "override" ~ ident ~ "{" ~ override_body ~ "}"
 }
 profile_description = { "description" ~ string }
-
-output_kind = { "local" | "remote" | "remote_main" | "pr" }
 
 override_body = {
     override_field*
@@ -390,9 +400,11 @@ override_body = {
 
 override_field = {
     executor_override
+  | output_override
 }
 
 executor_override = { "executor" ~ executor }
+output_override  = { "output" ~ ident ~ string? }
 ```
 
 Profiles select which phases are active and can override action ownership.
@@ -401,7 +413,6 @@ Profiles select which phases are active and can override action ownership.
 profile semiauto "Human-gated reviews" {
     description "Human reviews plan and implementation; agents do the rest"
     phases [planning_phase, implementation_phase, shipment_phase]
-    output remote_main
 
     override plan_review {
         executor human
@@ -411,14 +422,32 @@ profile semiauto "Human-gated reviews" {
         executor human
     }
 }
+
+profile autopilot_with_pr "Autopilot with PR" {
+    description "Agent-owned full flow with PR output"
+    phases [planning_phase, implementation_phase, shipment_phase]
+
+    override implementation {
+        output pr
+    }
+
+    override shipment {
+        output pr
+    }
+}
 ```
 
 - `phases` lists which phases this profile includes. Omitted phases are
   skipped entirely -- their states are unreachable under this profile.
-- `output` declares the expected artifact type for produce actions.
-- `override` blocks change the executor for specific actions within
-  this profile. The action identifier must reference an action declared
-  in the workflow.
+- `override` blocks change properties of a specific action within this
+  profile. The action identifier must reference an action declared in
+  the workflow. Two override fields are supported:
+  - `executor <agent|human>` — change who owns the action under this profile.
+  - `output <ident> [string]` — change the artifact type (and optional
+    access hint) the action produces under this profile.
+- There is no profile-level `output` clause. Output is always declared on
+  the action (see §2.3) and optionally overridden per-action inside a
+  profile.
 
 #### Profile in Separate File
 
@@ -431,7 +460,6 @@ profile body without the outer workflow wrapper:
 profile semiauto "Human-gated reviews" {
     description "Human reviews plan and implementation; agents do the rest"
     phases [planning_phase, implementation_phase, shipment_phase]
-    output remote_main
 
     override plan_review {
         executor human
@@ -861,7 +889,6 @@ workflow knots_sdlc v1 {
 profile autopilot "Autopilot" {
     description "Agent-owned full flow with remote main output"
     phases [planning_phase, implementation_phase, shipment_phase]
-    output remote_main
 }
 ```
 
@@ -871,7 +898,14 @@ profile autopilot "Autopilot" {
 profile autopilot_with_pr "Autopilot with PR" {
     description "Agent-owned full flow with PR output"
     phases [planning_phase, implementation_phase, shipment_phase]
-    output pr
+
+    override implementation {
+        output pr
+    }
+
+    override shipment {
+        output pr
+    }
 }
 ```
 
@@ -881,7 +915,6 @@ profile autopilot_with_pr "Autopilot with PR" {
 profile semiauto "Semi-automatic" {
     description "Human-gated plan and implementation reviews"
     phases [planning_phase, implementation_phase, shipment_phase]
-    output remote_main
 
     override plan_review {
         executor human
@@ -899,7 +932,6 @@ profile semiauto "Semi-automatic" {
 profile autopilot_no_planning "Autopilot (no planning)" {
     description "Agent-owned flow starting at implementation"
     phases [implementation_phase, shipment_phase]
-    output remote_main
 }
 ```
 
@@ -909,7 +941,14 @@ profile autopilot_no_planning "Autopilot (no planning)" {
 profile autopilot_with_pr_no_planning "Autopilot with PR (no planning)" {
     description "Agent-owned flow with PR output and no planning"
     phases [implementation_phase, shipment_phase]
-    output pr
+
+    override implementation {
+        output pr
+    }
+
+    override shipment {
+        output pr
+    }
 }
 ```
 
@@ -919,7 +958,6 @@ profile autopilot_with_pr_no_planning "Autopilot with PR (no planning)" {
 profile semiauto_no_planning "Semi-automatic (no planning)" {
     description "Human-gated implementation review with skipped planning"
     phases [implementation_phase, shipment_phase]
-    output remote_main
 
     override implementation_review {
         executor human
